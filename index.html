@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>محرر الصور الاحترافي 2027</title>
+    
+    <!-- خطوط جوجل العربية -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <!-- مكتبة الأيقونات FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- مكتبة قص الصور الاحترافية Cropper.js -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
+
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --primary-light: #eff6ff;
+            --success: #16a34a;
+            --danger: #dc2626;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --border: #e2e8f0;
+            --radius: 16px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Cairo', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 500px;
+            background: var(--card);
+            border-radius: var(--radius);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* شاشة التحميل الترحيبية */
+        #splash-screen {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, #1e40af, #2563eb);
+            color: white;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 20px;
+            transition: opacity 0.5s ease;
+        }
+
+        #splash-screen h1 {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        #splash-screen p {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            margin-bottom: 20px;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* رأس التطبيق */
+        .header {
+            background: linear-gradient(135deg, #1e40af, #2563eb);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .header h2 {
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 0.8rem;
+            opacity: 0.9;
+            margin-top: 4px;
+        }
+
+        .main-content {
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        /* شبكة الأدوات */
+        .tools-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .tool-btn {
+            background: var(--card);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 15px 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .tool-btn:hover, .tool-btn:active {
+            border-color: var(--primary);
+            background-color: var(--primary-light);
+            transform: translateY(-2px);
+        }
+
+        .tool-btn i {
+            font-size: 1.5rem;
+            color: var(--primary);
+        }
+
+        .tool-btn span {
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        /* مساحة العمل ومعاينة الصور */
+        .workspace {
+            display: none;
+            flex-direction: column;
+            gap: 12px;
+            background: #f1f5f9;
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px dashed var(--primary);
+        }
+
+        .workspace.active {
+            display: flex;
+        }
+
+        .image-preview-wrapper {
+            width: 100%;
+            max-height: 320px;
+            background: #000;
+            border-radius: 10px;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        .image-preview-wrapper img {
+            max-width: 100%;
+            max-height: 300px;
+            display: block;
+        }
+
+        /* أزرار مخصصة وعامة */
+        .btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            transition: background 0.2s;
+        }
+
+        .btn:hover { background-color: var(--primary-dark); }
+        .btn-success { background-color: var(--success); }
+        .btn-success:hover { background-color: #15803d; }
+        .btn-secondary { background-color: #64748b; color: #fff; }
+        .btn-secondary:hover { background-color: #475569; }
+
+        .file-input-container {
+            position: relative;
+            overflow: hidden;
+            width: 100%;
+        }
+
+        .file-input-container input[type=file] {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            cursor: pointer;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* لوحات التحكم بالأدوات الفردية */
+        .tool-panel {
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            background: #fff;
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+        }
+
+        .tool-panel.active { display: flex; }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .control-group label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-light);
+        }
+
+        .control-group input, .control-group select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.85rem;
+            outline: none;
+        }
+
+        .range-slider {
+            width: 100%;
+            accent-color: var(--primary);
+        }
+
+        /* شريط التراجع والإعادة والتحكم العلوي للعمل */
+        .action-bar {
+            display: flex;
+            gap: 8px;
+        }
+
+        .action-bar button {
+            flex: 1;
+            padding: 8px;
+            font-size: 0.8rem;
+        }
+
+        /* إشعارات النجاح / الخطأ */
+        #toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: rgba(30, 41, 59, 0.95);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 30px;
+            font-size: 0.85rem;
+            z-index: 2000;
+            transition: transform 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            text-align: center;
+        }
+
+        #toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- شاشة التحميل الترحيبية -->
+    <div id="splash-screen">
+        <h1>مرحباً بك في تطبيق محرر الصور الاحترافي 2027</h1>
+        <p>جاري تجهيز بيئة العمل المتقدمة...</p>
+        <div class="spinner"></div>
+    </div>
+
+    <!-- إشعار عائم -->
+    <div id="toast">تمت العملية بنجاح</div>
+
+    <div class="app-container">
+        <!-- رأس التطبيق -->
+        <div class="header">
+            <h2>محرر الصور الاحترافي 2027</h2>
+            <p>أدوات احترافية متكاملة للويب وتطبيقات الهاتف</p>
+        </div>
+
+        <div class="main-content">
+            <!-- رفع الصورة الرئيسية -->
+            <div id="upload-section" class="file-input-container">
+                <button class="btn"><i class="fa-solid fa-cloud-arrow-up"></i> اختر صورة للبدء بالتعديل</button>
+                <input type="file" id="mainImageInput" accept="image/*" onchange="loadInitialImage(event)">
+            </div>
+
+            <!-- شبكة الأدوات -->
+            <div class="tools-grid" id="toolsGrid" style="display: none;">
+                <div class="tool-btn" onclick="switchTool('crop')">
+                    <i class="fa-solid fa-crop"></i>
+                    <span>قص الصورة</span>
+                </div>
+                <div class="tool-btn" onclick="switchTool('transform')">
+                    <i class="fa-solid fa-rotate"></i>
+                    <span>تدوير وقلب</span>
+                </div>
+                <div class="tool-btn" onclick="switchTool('resize')">
+                    <i class="fa-solid fa-expand"></i>
+                    <span>تغيير الأبعاد</span>
+                </div>
+                <div class="tool-btn" onclick="switchTool('filters')">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    <span>فلاتر احترافية</span>
+                </div>
+                <div class="tool-btn" onclick="switchTool('compress')">
+                    <i class="fa-solid fa-compress"></i>
+                    <span>ضغط وتحويل الصيغة</span>
+                </div>
+                <div class="tool-btn" onclick="switchTool('text')">
+                    <i class="fa-solid fa-font"></i>
+                    <span>كتابة وإطارات</span>
+                </div>
+            </div>
+
+            <!-- مساحة العمل الرئيسية -->
+            <div id="workspace" class="workspace">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <button class="btn btn-secondary" style="width: auto; padding: 5px 12px; font-size: 0.75rem;" onclick="closeWorkspace()">
+                        <i class="fa-solid fa-arrow-right"></i> القائمة الرئيسية
+                    </button>
+                    <span id="activeToolName" style="font-size: 0.85rem; font-weight: 700; color: var(--primary);"></span>
+                </div>
+
+                <!-- معاينة الصورة والتعامل معها -->
+                <div class="image-preview-wrapper" id="previewWrapper">
+                    <img id="imagePreview" alt="معاينة الصورة">
+                </div>
+
+                <!-- شريط التراجع والإعادة والتطبيق -->
+                <div class="action-bar" id="globalActionBar">
+                    <button class="btn btn-secondary" onclick="undoAction()"><i class="fa-solid fa-rotate-left"></i> تراجع</button>
+                    <button class="btn btn-secondary" onclick="redoAction()"><i class="fa-solid fa-rotate-right"></i> إعادة</button>
+                    <button class="btn" onclick="applyCurrentTool()"><i class="fa-solid fa-check"></i> تطبيق</button>
+                </div>
+
+                <!-- لوحة التحكم: القص -->
+                <div id="panel-crop" class="tool-panel">
+                    <p style="font-size:0.8rem; color:var(--text-light);">قم بتحريك الإطار لتحديد الجزء المراد قصه ثم اضغط تطبيق.</p>
+                </div>
+
+                <!-- لوحة التحكم: التدوير والقلب -->
+                <div id="panel-transform" class="tool-panel">
+                    <div style="display: flex; gap: 8px;">
+                        <button class="btn btn-secondary" onclick="rotateImage(90)"><i class="fa-solid fa-rotate-right"></i> تدوير 90°</button>
+                        <button class="btn btn-secondary" onclick="flipImage('h')"><i class="fa-solid fa-arrows-left-right"></i> قلب أفقي</button>
+                        <button class="btn btn-secondary" onclick="flipImage('v')"><i class="fa-solid fa-arrows-up-down"></i> قلب رأسي</button>
+                    </div>
+                </div>
+
+                <!-- لوحة التحكم: تغيير الأبعاد -->
+                <div id="panel-resize" class="tool-panel">
+                    <div class="control-group">
+                        <label>العرض (بكسل):</label>
+                        <input type="number" id="resizeWidth" oninput="lockAspectRatio(this, 'w')">
+                    </div>
+                    <div class="control-group">
+                        <label>الارتفاع (بكسل):</label>
+                        <input type="number" id="resizeHeight" oninput="lockAspectRatio(this, 'h')">
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 5px; font-size: 0.8rem;">
+                        <input type="checkbox" id="keepAspect" checked style="width: auto;"> الحفاظ على نسبة العرض والارتفاع
+                    </div>
+                </div>
+
+                <!-- لوحة التحكم: الفلاتر -->
+                <div id="panel-filters" class="tool-panel">
+                    <div class="control-group">
+                        <label>السطوع: <span id="valBrightness">100</span>%</label>
+                        <input type="range" class="range-slider" min="0" max="200" value="100" id="filterBrightness" oninput="updateLiveFilters()">
+                    </div>
+                    <div class="control-group">
+                        <label>التباين: <span id="valContrast">100</span>%</label>
+                        <input type="range" class="range-slider" min="0" max="200" value="100" id="filterContrast" oninput="updateLiveFilters()">
+                    </div>
+                    <div class="control-group">
+                        <label>التحويل الرمادي:</label>
+                        <select id="filterGrayscale" onchange="updateLiveFilters()">
+                            <option value="0">بدون</option>
+                            <option value="100">أبيض وأسود كامل</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- لوحة التحكم: الضغط والصيغ -->
+                <div id="panel-compress" class="tool-panel">
+                    <div class="control-group">
+                        <label>اختر الصيغة:</label>
+                        <select id="outputFormat">
+                            <option value="image/jpeg">JPG</option>
+                            <option value="image/png">PNG</option>
+                            <option value="image/webp">WEBP</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label>جودة الضغط (<span id="qualityVal">90</span>%):</label>
+                        <input type="range" class="range-slider" min="10" max="100" value="90" id="outputQuality" oninput="document.getElementById('qualityVal').innerText = this.value">
+                    </div>
+                </div>
+
+                <!-- لوحة التحكم: الكتابة -->
+                <div id="panel-text" class="tool-panel">
+                    <div class="control-group">
+                        <label>النص المراد كتابته:</label>
+                        <input type="text" id="watermarkText" placeholder="اكتب نصك هنا...">
+                    </div>
+                    <div class="control-group">
+                        <label>لون النص:</label>
+                        <input type="color" id="watermarkColor" value="#ffffff">
+                    </div>
+                </div>
+
+                <!-- زر الحفظ النهائي المتوافق مع WebView -->
+                <button class="btn btn-success" style="margin-top: 10px;" onclick="saveImageSafely()">
+                    <i class="fa-solid fa-download"></i> حفظ وتحميل الصورة على الهاتف
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- استيراد مكتبة Cropper.js للقص -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+
+    <script>
+        // إخفاء شاشة الترحيب بعد التحميل
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                const splash = document.getElementById('splash-screen');
+                splash.style.opacity = '0';
+                setTimeout(() => splash.remove(), 500);
+            }, 800);
+        });
+
+        let currentImageObj = new Image();
+        let cropper = null;
+        let currentActiveTool = '';
+        let originalFileName = 'image_2027';
+        
+        // نظام التاريخ (Undo / Redo)
+        let historyStack = [];
+        let redoStack = [];
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.innerText = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2500);
+        }
+
+        function loadInitialImage(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            originalFileName = file.name.substring(0, file.name.lastIndexOf('.')) || 'image_2027';
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                currentImageObj.onload = function() {
+                    document.getElementById('imagePreview').src = currentImageObj.src;
+                    document.getElementById('upload-section').style.display = 'none';
+                    document.getElementById('toolsGrid').style.display = 'grid';
+                    saveState(); // حفظ حالة البداية
+                    showToast('تم رفع الصورة بنجاح');
+                }
+                currentImageObj.src = e.target.result;
+            }
+            reader.readAsDataURL(file);
+        }
+
+        function saveState() {
+            historyStack.push(currentImageObj.src);
+            if (historyStack.length > 10) historyStack.shift(); // تقييد الاستهلاك للذاكرة
+            redoStack = [];
+        }
+
+        function undoAction() {
+            if (historyStack.length > 1) {
+                redoStack.push(historyStack.pop());
+                currentImageObj.src = historyStack[historyStack.length - 1];
+                document.getElementById('imagePreview').src = currentImageObj.src;
+                if (cropper) { cropper.destroy(); cropper = null; }
+                showToast('تم التراجع');
+            } else {
+                showToast('لا يمكن التراجع أكثر');
+            }
+        }
+
+        function redoAction() {
+            if (redoStack.length > 0) {
+                const nextState = redoStack.pop();
+                historyStack.push(nextState);
+                currentImageObj.src = nextState;
+                document.getElementById('imagePreview').src = currentImageObj.src;
+                if (cropper) { cropper.destroy(); cropper = null; }
+                showToast('تمت الإعادة');
+            }
+        }
+
+        function switchTool(toolName) {
+            currentActiveTool = toolName;
+            document.getElementById('toolsGrid').style.display = 'none';
+            document.getElementById('workspace').classList.add('active');
+            
+            // إخفاء جميع اللوحات الفرعية
+            document.querySelectorAll('.tool-panel').forEach(p => p.classList.remove('active'));
+            
+            const panel = document.getElementById(`panel-${toolName}`);
+            if (panel) panel.classList.add('active');
+
+            const toolNamesMap = {
+                'crop': 'أداة قص الصورة',
+                'transform': 'أداة التدوير والقلب',
+                'resize': 'أداة تغيير الأبعاد',
+                'filters': 'أداة الفلاتر البصرية',
+                'compress': 'أداة الضغط والصيغ',
+                'text': 'أداة إضافة النصوص والإطارات'
+            };
+            document.getElementById('activeToolName').innerText = toolNamesMap[toolName] || '';
+
+            // تفعيل الكروبر فقط في أداة القص
+            if (toolName === 'crop') {
+                if (cropper) cropper.destroy();
+                cropper = new Cropper(document.getElementById('imagePreview'), {
+                    aspectRatio: NaN,
+                    viewMode: 1,
+                });
+            } else {
+                if (cropper) { cropper.destroy(); cropper = null; }
+                document.getElementById('imagePreview').src = currentImageObj.src;
+            }
+
+            if (toolName === 'resize') {
+                document.getElementById('resizeWidth').value = currentImageObj.naturalWidth;
+                document.getElementById('resizeHeight').value = currentImageObj.naturalHeight;
+            }
+        }
+
+        function closeWorkspace() {
+            if (cropper) { cropper.destroy(); cropper = null; }
+            document.getElementById('workspace').classList.remove('active');
+            document.getElementById('toolsGrid').style.display = 'grid';
+            document.getElementById('imagePreview').src = currentImageObj.src;
+        }
+
+        // تطبيق التعديلات الحالية على الصورة
+        function applyCurrentTool() {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+
+            if (currentActiveTool === 'crop' && cropper) {
+                const croppedCanvas = cropper.getCroppedCanvas();
+                currentImageObj.src = croppedCanvas.toDataURL();
+                cropper.destroy();
+                cropper = null;
+            } else {
+                canvas.width = currentImageObj.naturalWidth;
+                canvas.height = currentImageObj.naturalHeight;
+                ctx.filter = `brightness(${document.getElementById('filterBrightness').value}%) contrast(${document.getElementById('filterContrast').value}%) grayscale(${document.getElementById('filterGrayscale').value}%)`;
+                ctx.drawImage(currentImageObj, 0, 0);
+                
+                // تطبيق النص المائي إذا وجد
+                const txt = document.getElementById('watermarkText').value;
+                if (txt && currentActiveTool === 'text') {
+                    ctx.filter = 'none';
+                    ctx.font = 'bold 36px Cairo, sans-serif';
+                    ctx.fillStyle = document.getElementById('watermarkColor').value;
+                    ctx.fillText(txt, 40, canvas.height - 40);
+                }
+
+                currentImageObj.src = canvas.toDataURL();
+            }
+
+            currentImageObj.onload = function() {
+                document.getElementById('imagePreview').src = currentImageObj.src;
+                saveState();
+                showToast('تم تطبيق التعديل بنجاح');
+                closeWorkspace();
+            }
+        }
+
+        function rotateImage(degree) {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            if (degree === 90 || degree === 270) {
+                canvas.width = currentImageObj.naturalHeight;
+                canvas.height = currentImageObj.naturalWidth;
+            } else {
+                canvas.width = currentImageObj.naturalWidth;
+                canvas.height = currentImageObj.naturalHeight;
+            }
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.translate(canvas.width / 2, canvas.height / 2);
+            ctx.rotate((degree * Math.PI) / 180);
+            ctx.drawImage(currentImageObj, -currentImageObj.naturalWidth / 2, -currentImageObj.naturalHeight / 2);
+            
+            currentImageObj.src = canvas.toDataURL();
+            document.getElementById('imagePreview').src = currentImageObj.src;
+            saveState();
+            showToast('تم التدوير');
+        }
+
+        function flipImage(dir) {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = currentImageObj.naturalWidth;
+            canvas.height = currentImageObj.naturalHeight;
+            ctx.translate(canvas.width / 2, canvas.height / 2);
+            ctx.scale(dir === 'h' ? -1 : 1, dir === 'v' ? -1 : 1);
+            ctx.drawImage(currentImageObj, -canvas.width / 2, -canvas.height / 2);
+            
+            currentImageObj.src = canvas.toDataURL();
+            document.getElementById('imagePreview').src = currentImageObj.src;
+            saveState();
+            showToast('تم القلب بنجاح');
+        }
+
+        function lockAspectRatio(input, type) {
+            if (!document.getElementById('keepAspect').checked) return;
+            const ratio = currentImageObj.naturalWidth / currentImageObj.naturalHeight;
+            if (type === 'w') {
+                document.getElementById('resizeHeight').value = Math.round(input.value / ratio);
+            } else {
+                document.getElementById('resizeWidth').value = Math.round(input.value * ratio);
+            }
+        }
+
+        function updateLiveFilters() {
+            const b = document.getElementById('filterBrightness').value;
+            const c = document.getElementById('filterContrast').value;
+            const g = document.getElementById('filterGrayscale').value;
+            document.getElementById('valBrightness').innerText = b;
+            document.getElementById('valContrast').innerText = c;
+            document.getElementById('imagePreview').style.filter = `brightness(${b}%) contrast(${c}%) grayscale(${g}%)`;
+        }
+
+        // الطريقة الأكثر أماناً لحفظ الصور في الهواتف وتطبيقات WebView دون إغلاق التطبيق
+        function saveImageSafely() {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            
+            let targetW = currentImageObj.naturalWidth;
+            let targetH = currentImageObj.naturalHeight;
+
+            if (currentActiveTool === 'resize') {
+                const w = parseInt(document.getElementById('resizeWidth').value);
+                const h = parseInt(document.getElementById('resizeHeight').value);
+                if (w && h) { targetW = w; targetH = h; }
+            }
+
+            canvas.width = targetW;
+            canvas.height = targetH;
+            ctx.drawImage(currentImageObj, 0, 0, targetW, targetH);
+
+            const format = document.getElementById('outputFormat').value;
+            const quality = parseInt(document.getElementById('outputQuality').value) / 100;
+            const ext = format.split('/')[1] === 'jpeg' ? 'jpg' : format.split('/')[1];
+
+            const dataURL = canvas.toDataURL(format, quality);
+
+            // حل متوافق تماماً مع تطبيقات WebView (مثل AppCreator24) بدون تسبب بإغلاق التطبيق
+            try {
+                const link = document.createElement('a');
+                link.href = dataURL;
+                link.download = `${originalFileName}_pro2027.${ext}`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                showToast('تم حفظ الصورة وتحميلها بنجاح');
+            } catch (e) {
+                // بديل احتياطي لفتح الصورة في نافذة جديدة إذا تم حظر التحميل التلقائي في الـ WebView
+                const win = window.open();
+                if (win) {
+                    win.document.write(`<img src="${dataURL}" style="width:100%;"/><p>اضغط مطولاً على الصورة لحفظها في هاتفك.</p>`);
+                } else {
+                    showToast('حدث خطأ أثناء الحفظ، يرجى المحاولة مرة أخرى.');
+                }
+            }
+        }
+    </script>
+</body>
+</html>
